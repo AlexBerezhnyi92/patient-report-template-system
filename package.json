@@ -16,7 +16,10 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "prisma:generate": "pnpm --filter @patient-report/api prisma:generate",
-    "prisma:validate": "pnpm --filter @patient-report/api prisma:validate"
+    "prisma:validate": "pnpm --filter @patient-report/api prisma:validate",
+    "prisma:migrate": "pnpm --filter @patient-report/api prisma:migrate",
+    "prisma:seed": "pnpm --filter @patient-report/api prisma:seed",
+    "prisma:studio": "pnpm --filter @patient-report/api prisma:studio"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

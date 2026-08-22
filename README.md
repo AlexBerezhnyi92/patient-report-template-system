@@ -1,6 +1,6 @@
 # Patient Report Template System
 
-Milestone 0 repository skeleton for the web application, API, shared TypeScript package, and local PostgreSQL database.
+Monorepo for the web application, API, shared TypeScript package, and local PostgreSQL database.
 
 ## Requirements
 
@@ -29,6 +29,13 @@ Start PostgreSQL:
 docker compose up -d
 ```
 
+Apply database migrations and load deterministic local seed data:
+
+```bash
+pnpm prisma:migrate
+pnpm prisma:seed
+```
+
 Start the frontend and backend development servers together:
 
 ```bash
@@ -36,6 +43,12 @@ pnpm dev
 ```
 
 The frontend is available at `http://localhost:5173` and the API health endpoint at `http://localhost:3000/health`.
+
+To inspect local data in Prisma Studio:
+
+```bash
+pnpm prisma:studio
+```
 
 ## Validation
 
@@ -46,5 +59,7 @@ pnpm test
 pnpm format:check
 pnpm prisma:generate
 pnpm prisma:validate
+pnpm prisma:migrate
+pnpm prisma:seed
 pnpm build
 ```

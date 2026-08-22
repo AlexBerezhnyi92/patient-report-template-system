@@ -8,3 +8,37 @@ datasource db {
   provider = "postgresql"
 }
 
+model Clinic {
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  patients        Patient[]
+  reportTemplates ReportTemplate[]
+}
+
+model Patient {
+  id         String   @id @default(uuid()) @db.Uuid
+  clinicId   String   @db.Uuid
+  firstName  String
+  lastName   String
+  reportData Json     @db.JsonB
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([clinicId])
+}
+
+model ReportTemplate {
+  id            String   @id @default(uuid()) @db.Uuid
+  clinicId      String   @db.Uuid
+  name          String
+  schemaVersion Int      @default(1)
+  configuration Json     @db.JsonB
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  clinic        Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([clinicId])
+}
