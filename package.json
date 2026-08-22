@@ -1,0 +1,32 @@
+{
+  "name": "patient-report-template-system",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.18.0 <25"
+  },
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "dev": "pnpm --filter @patient-report/shared build && concurrently --names web,api --prefix-colors blue,green \"pnpm --filter @patient-report/web dev\" \"pnpm --filter @patient-report/api dev\"",
+    "build": "pnpm -r --sort --if-present build",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "pnpm -r --sort --if-present typecheck",
+    "test": "pnpm -r --sort --if-present test",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "prisma:generate": "pnpm --filter @patient-report/api prisma:generate",
+    "prisma:validate": "pnpm --filter @patient-report/api prisma:validate"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "concurrently": "10.0.5",
+    "eslint": "10.9.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.4",
+    "globals": "17.11.0",
+    "prettier": "3.9.6",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.67.0"
+  }
+}
