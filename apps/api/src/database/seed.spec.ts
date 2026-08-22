@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
+import {
+  patientReportDataSchema,
+  reportTemplateConfigSchema,
+} from '@patient-report/shared';
+
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaClient, seedDatabase, seedRecords } from './seed.js';
 
@@ -24,7 +29,14 @@ test('seed creates the expected tenant-owned records and is idempotent', async (
     ({ reportTemplate }) => reportTemplate.id,
   );
 
-  const [clinics, patients, reportTemplates] = await Promise.all([
+  const [
+    clinics,
+    patients,
+    reportTemplates,
+    clinicCount,
+    patientCount,
+    templateCount,
+  ] = await Promise.all([
     prisma.clinic.findMany({
       where: { id: { in: clinicIds } },
       orderBy: { id: 'asc' },
@@ -37,11 +49,17 @@ test('seed creates the expected tenant-owned records and is idempotent', async (
       where: { id: { in: reportTemplateIds } },
       orderBy: { id: 'asc' },
     }),
+    prisma.clinic.count(),
+    prisma.patient.count(),
+    prisma.reportTemplate.count(),
   ]);
 
   assert.equal(clinics.length, 2);
   assert.equal(patients.length, 2);
   assert.equal(reportTemplates.length, 2);
+  assert.equal(clinicCount, 2);
+  assert.equal(patientCount, 2);
+  assert.equal(templateCount, 2);
 
   for (const [index, record] of seedRecords.entries()) {
     assert.equal(clinics[index]?.name, record.clinic.name);
@@ -59,6 +77,15 @@ test('seed creates the expected tenant-owned records and is idempotent', async (
     assert.equal(reportTemplates[index]?.schemaVersion, 1);
     assert.deepEqual(
       reportTemplates[index]?.configuration,
+      record.reportTemplate.configuration,
+    );
+
+    assert.deepEqual(
+      patientReportDataSchema.parse(patients[index]?.reportData),
+      record.patient.reportData,
+    );
+    assert.deepEqual(
+      reportTemplateConfigSchema.parse(reportTemplates[index]?.configuration),
       record.reportTemplate.configuration,
     );
   }

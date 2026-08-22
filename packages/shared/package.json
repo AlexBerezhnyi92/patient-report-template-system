@@ -19,6 +19,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "pnpm build && node --import tsx --test test/*.spec.ts"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "tsx": "4.23.12"
   }
 }

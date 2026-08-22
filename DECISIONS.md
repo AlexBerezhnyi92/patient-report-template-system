@@ -8,6 +8,14 @@
 - Clinic is the tenant boundary.
 - Every Patient and ReportTemplate belongs to exactly one Clinic.
 - Patient report data and report template configuration are stored as PostgreSQL JSONB.
-- The JSON structures are intentionally minimal in Milestone 1; typed shared contracts will be introduced in Milestone 2.
+- Patient report content and report presentation are separate models. Clinical content belongs to `PatientReportData`; presentation belongs to `ReportTemplateConfig`.
+- Shared Zod schemas are the runtime source of truth, and their TypeScript types are inferred rather than maintained separately.
+- `PatientReportData` follows the major structural patterns of the supplied patient-report reference while using shortened synthetic content.
+- Template configuration stores controlled presentation settings only, not medical data or an arbitrary CSS object.
+- The report header is system-controlled rather than represented as a removable template block.
+- Template block array order defines report section order.
+- Biomarker classification counts are derived rather than persisted.
+- Mixed human-readable measurement values remain strings because report metrics may be numeric-looking values or textual states.
+- `ReportTemplate.schemaVersion` is the single source of truth for the template schema version and is not duplicated in configuration JSON.
 - Clinic deletion is restricted while related patients or report templates exist. This prevents accidental deletion of patient medical data and requires explicit dependent-record handling.
 - Database changes are committed as Prisma migrations instead of relying on `db push`, so schema changes are reproducible and reviewable.

@@ -1,9 +1,21 @@
 import { pathToFileURL } from 'node:url';
 
 import { PrismaPg } from '@prisma/adapter-pg';
+import {
+  patientReportDataSchema,
+  reportTemplateConfigSchema,
+} from '@patient-report/shared';
 import { config } from 'dotenv';
 
 import { PrismaClient } from '../generated/prisma/client.js';
+import {
+  longeviaPatientReportFixture,
+  novaPatientReportFixture,
+} from './fixtures/patient-reports.js';
+import {
+  comprehensiveHealthReportTemplateFixture,
+  executiveWellnessReportTemplateFixture,
+} from './fixtures/report-templates.js';
 
 config({ path: new URL('../../../../.env', import.meta.url), quiet: true });
 
@@ -17,13 +29,15 @@ export const seedRecords = [
       id: '20000000-0000-4000-8000-000000000001',
       firstName: 'Daniel',
       lastName: 'Carter',
-      reportData: { status: 'placeholder' },
+      reportData: patientReportDataSchema.parse(longeviaPatientReportFixture),
     },
     reportTemplate: {
       id: '30000000-0000-4000-8000-000000000001',
       name: 'Comprehensive Health Report',
       schemaVersion: 1,
-      configuration: { schemaVersion: 1, blocks: [] },
+      configuration: reportTemplateConfigSchema.parse(
+        comprehensiveHealthReportTemplateFixture,
+      ),
     },
   },
   {
@@ -35,13 +49,15 @@ export const seedRecords = [
       id: '20000000-0000-4000-8000-000000000002',
       firstName: 'Emma',
       lastName: 'Wilson',
-      reportData: { status: 'placeholder' },
+      reportData: patientReportDataSchema.parse(novaPatientReportFixture),
     },
     reportTemplate: {
       id: '30000000-0000-4000-8000-000000000002',
       name: 'Executive Wellness Report',
       schemaVersion: 1,
-      configuration: { schemaVersion: 1, blocks: [] },
+      configuration: reportTemplateConfigSchema.parse(
+        executiveWellnessReportTemplateFixture,
+      ),
     },
   },
 ];
