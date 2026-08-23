@@ -1,8 +1,17 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import {
   createBaseReportTemplateConfig,
   createBlankReportTemplateConfig,
+  reportSectionDefinitions,
   type PatientReportData,
+  type ReportBlockType,
   type ReportTemplateConfig,
   type ReportTemplateWriteRequest,
 } from '@patient-report/shared';
@@ -120,7 +129,70 @@ async function loadEditor() {
   await within(preview()).findByText('Daniel Carter');
 }
 
+function openAddSection() {
+  fireEvent.click(screen.getByRole('button', { name: 'Add Section' }));
+  return screen.getByRole('dialog', { name: 'Add Section' });
+}
+
+async function addSection(type: ReportBlockType) {
+  const dialog = openAddSection();
+  fireEvent.click(
+    within(dialog).getByRole('button', {
+      name: reportSectionDefinitions[type].title,
+    }),
+  );
+  await waitFor(() => {
+    expect(
+      screen.queryByRole('dialog', { name: 'Add Section' }),
+    ).not.toBeInTheDocument();
+  });
+}
+
+function previewSectionOrder() {
+  return Array.from(preview().querySelectorAll('[data-report-section]')).map(
+    (section) => section.getAttribute('data-report-section'),
+  );
+}
+
+async function keyboardMoveUp(sectionTitle: string, positions: number) {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: HTMLElement) {
+      const sortableBlocks = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-sortable-block]'),
+      );
+      const index = sortableBlocks.indexOf(this);
+      const top = index === -1 ? 0 : index * 120;
+
+      return {
+        bottom: top + 100,
+        height: 100,
+        left: 0,
+        right: 300,
+        top,
+        width: 300,
+        x: 0,
+        y: top,
+        toJSON: () => undefined,
+      };
+    },
+  );
+  const handle = screen.getByRole('button', {
+    name: `Reorder ${sectionTitle}`,
+  });
+
+  handle.focus();
+  fireEvent.keyDown(handle, { code: 'Space', key: ' ' });
+  await waitFor(() => expect(handle).toHaveAttribute('aria-pressed', 'true'));
+  for (let index = 0; index < positions; index += 1) {
+    fireEvent.keyDown(handle, { code: 'ArrowUp', key: 'ArrowUp' });
+    await Promise.resolve();
+  }
+  fireEvent.keyDown(handle, { code: 'Space', key: ' ' });
+  await waitFor(() => expect(handle).not.toHaveAttribute('aria-pressed'));
+}
+
 beforeEach(() => {
+  vi.restoreAllMocks();
   templatePayload = {
     id: templateId,
     clinicId,
@@ -209,7 +281,7 @@ describe('TemplateEditorPage', () => {
     fireEvent.change(textField('Report title'), {
       target: { value: "Daniel's Personalized Health Plan" },
     });
-    fireEvent.change(textField('healthStatus section title'), {
+    fireEvent.change(textField('Health Status section title'), {
       target: { value: 'Current Health Overview' },
     });
 
@@ -319,7 +391,7 @@ describe('TemplateEditorPage', () => {
     fireEvent.change(textField('Template name'), {
       target: { value: 'Valid name' },
     });
-    fireEvent.change(textField('healthStatus section title'), {
+    fireEvent.change(textField('Health Status section title'), {
       target: { value: '   ' },
     });
     expect(screen.getByText('Enter a section title.')).toBeVisible();
@@ -338,9 +410,7 @@ describe('TemplateEditorPage', () => {
     await screen.findByDisplayValue('Blank Template');
     await screen.findByRole('region', { name: 'Patient report live preview' });
     await within(preview()).findByText('Daniel Carter');
-    expect(
-      screen.getByText('This template has no configurable sections.'),
-    ).toBeVisible();
+    expect(screen.getByText('No configurable sections yet.')).toBeVisible();
     expect(within(preview()).getByText('Patient Health Report')).toBeVisible();
     expect(preview().querySelectorAll('[data-report-section]')).toHaveLength(0);
 
@@ -363,6 +433,151 @@ describe('TemplateEditorPage', () => {
         blocks: [],
       },
     });
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+  });
+
+  it('adds canonical missing sections to a blank draft and preview', async () => {
+    templatePayload = {
+      ...templatePayload,
+      name: 'Blank Template',
+      configuration: createBlankReportTemplateConfig(),
+    };
+    renderEditor();
+
+    await screen.findByDisplayValue('Blank Template');
+    await screen.findByRole('region', { name: 'Patient report live preview' });
+    expect(screen.getByRole('button', { name: 'Add Section' })).toBeEnabled();
+
+    await addSection('goals');
+
+    expect(textField('Health Goals section title')).toHaveValue('Health Goals');
+    expect(
+      screen.getByRole('switch', { name: 'Health Goals visible' }),
+    ).toBeChecked();
+    expect(
+      within(preview()).getByRole('heading', { name: 'Health Goals' }),
+    ).toBeInTheDocument();
+    expect(previewSectionOrder()).toEqual(['goals']);
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+
+    fireEvent.change(textField('Health Goals section title'), {
+      target: { value: 'My Health Priorities' },
+    });
+    expect(
+      within(preview()).getByRole('heading', {
+        name: 'My Health Priorities',
+      }),
+    ).toBeInTheDocument();
+
+    const dialog = openAddSection();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Health Goals' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: 'Health Status' }),
+    ).toBeInTheDocument();
+  });
+
+  it('disables Add Section when all eight supported sections are present', async () => {
+    await loadEditor();
+
+    expect(screen.getByRole('button', { name: 'Add Section' })).toBeDisabled();
+    expect(
+      screen.getByText('All available sections have been added.'),
+    ).toBeVisible();
+  });
+
+  it('removes a section from the draft and preview and offers it again', async () => {
+    await loadEditor();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Coach' }));
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Coach section title' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(preview()).queryByRole('heading', { name: 'Coach' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(
+      within(openAddSection()).getByRole('button', { name: 'Coach' }),
+    ).toBeInTheDocument();
+  });
+
+  it('allows removing every section and saving a valid header-only report', async () => {
+    const baseConfiguration = createBaseReportTemplateConfig();
+    templatePayload = {
+      ...templatePayload,
+      configuration: {
+        ...baseConfiguration,
+        blocks: [baseConfiguration.blocks[0]!],
+      },
+    };
+    await loadEditor();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove Health Status' }),
+    );
+
+    expect(screen.getByText('No configurable sections yet.')).toBeVisible();
+    expect(within(preview()).getByText('Patient Health Report')).toBeVisible();
+    expect(previewSectionOrder()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await screen.findByText('Template changes saved.');
+    expect(
+      (capturedUpdates[0]?.request as unknown as ReportTemplateWriteRequest)
+        .configuration.blocks,
+    ).toEqual([]);
+  });
+
+  it('reorders the local draft and preview with the keyboard drag sensor', async () => {
+    const baseConfiguration = createBaseReportTemplateConfig();
+    templatePayload = {
+      ...templatePayload,
+      configuration: {
+        ...baseConfiguration,
+        blocks: baseConfiguration.blocks.slice(0, 3),
+      },
+    };
+    await loadEditor();
+
+    await keyboardMoveUp('Health Goals', 2);
+
+    expect(previewSectionOrder()).toEqual(['goals', 'healthStatus', 'story']);
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+  });
+
+  it('persists add, remove, and reordered blocks and reloads a clean saved baseline', async () => {
+    const baseConfiguration = createBaseReportTemplateConfig();
+    templatePayload = {
+      ...templatePayload,
+      configuration: {
+        ...baseConfiguration,
+        blocks: baseConfiguration.blocks.slice(0, 3),
+      },
+    };
+    await loadEditor();
+
+    await keyboardMoveUp('Health Goals', 2);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Your Story' }));
+    await addSection('coach');
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await screen.findByText('Template changes saved.');
+    expect(
+      (
+        capturedUpdates[0]?.request as unknown as ReportTemplateWriteRequest
+      ).configuration.blocks.map((block) => block.type),
+    ).toEqual(['goals', 'healthStatus', 'coach']);
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+
+    cleanup();
+    renderEditor();
+    await screen.findByDisplayValue('Comprehensive Health Report');
+    await screen.findByRole('region', { name: 'Patient report live preview' });
+    await within(preview()).findByText('Daniel Carter');
+    expect(previewSectionOrder()).toEqual(['goals', 'healthStatus', 'coach']);
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
   });
 

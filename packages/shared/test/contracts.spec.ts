@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import {
   createBaseReportTemplateConfig,
   createBlankReportTemplateConfig,
+  createDefaultReportTemplateBlock,
   patientReportDataSchema,
+  reportSectionDefinitions,
+  reportTemplateBlockSchema,
   reportTemplateConfigSchema,
   supportedReportBlockTypes,
 } from '../src/index.js';
@@ -223,6 +226,28 @@ test('base report template default is valid and includes every supported block i
     configuration.blocks.every((block) => block.visible),
     true,
   );
+});
+
+test('canonical section definitions create valid add-section blocks', () => {
+  for (const type of supportedReportBlockTypes) {
+    const block = createDefaultReportTemplateBlock(type);
+
+    assert.equal(reportTemplateBlockSchema.safeParse(block).success, true);
+    assert.deepEqual(block, {
+      ...reportSectionDefinitions[type],
+      type,
+      visible: true,
+    });
+  }
+});
+
+test('canonical section definitions have unique IDs and types', () => {
+  const blocks = supportedReportBlockTypes.map(
+    createDefaultReportTemplateBlock,
+  );
+
+  assert.equal(new Set(blocks.map((block) => block.id)).size, blocks.length);
+  assert.equal(new Set(blocks.map((block) => block.type)).size, blocks.length);
 });
 
 test('blank report template default is valid and has no configurable blocks', () => {

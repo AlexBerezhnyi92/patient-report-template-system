@@ -64,3 +64,16 @@
 - The template management name and patient-facing report title are independently editable.
 - Blank templates remain valid and render a header-only preview.
 - Section ordering, addition, and removal remain intentionally outside Milestone 6.
+
+## Milestone 7
+
+- dnd-kit provides accessible pointer and keyboard sortable section ordering.
+- Block array order remains the authoritative report section order.
+- Removing a section removes presentation configuration only and never patient report data.
+- Hidden sections remain configured while removed sections do not; the states are intentionally distinct.
+- Each supported block type may currently appear at most once.
+- Add Section offers only missing supported section types.
+- New sections use centralized canonical IDs and titles and start visible.
+- Blank templates can be composed incrementally through Add Section.
+- Reordering, addition, and removal remain local draft changes until explicit Save.
+- Free-form and custom block types remain outside the current scope.

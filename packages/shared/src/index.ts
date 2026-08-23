@@ -9,6 +9,8 @@ export {
 export {
   createBaseReportTemplateConfig,
   createBlankReportTemplateConfig,
+  createDefaultReportTemplateBlock,
+  reportSectionDefinitions,
 } from './report-template-defaults.js';
 export {
   reportBlockTypeSchema,

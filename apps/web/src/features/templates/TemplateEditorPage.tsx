@@ -4,17 +4,47 @@ import {
   Button,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControlLabel,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemText,
   Paper,
   Snackbar,
   Stack,
   Switch,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  createDefaultReportTemplateBlock,
+  reportSectionDefinitions,
   reportTemplateWriteRequestSchema,
+  supportedReportBlockTypes,
   SYSTEM_NAME,
+  type ReportBlockType,
+  type ReportTemplateBlock,
   type ReportTemplateWriteRequest,
 } from '@patient-report/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,6 +59,7 @@ import {
   type TemplateDetail,
 } from '../../api/templates';
 import { ReportRenderer } from '../report/ReportRenderer';
+import { reorderTemplateBlocks } from './template-section-operations';
 
 type EditorDraft = ReportTemplateWriteRequest;
 
@@ -107,6 +138,104 @@ function EditorUnavailable() {
   );
 }
 
+function SortableSectionCard({
+  block,
+  error,
+  onRemove,
+  onUpdate,
+}: {
+  block: ReportTemplateBlock;
+  error?: string;
+  onRemove: () => void;
+  onUpdate: (changes: Partial<ReportTemplateBlock>) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: block.id });
+  const sectionName = reportSectionDefinitions[block.type].title;
+  const accessibleName = block.title.trim() || sectionName;
+
+  return (
+    <Paper
+      data-sortable-block={block.id}
+      ref={setNodeRef}
+      sx={{
+        opacity: isDragging ? 0.6 : 1,
+        p: 2,
+        position: 'relative',
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 1 : 'auto',
+      }}
+      variant="outlined"
+    >
+      <Stack spacing={1.5}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Tooltip title={`Reorder ${accessibleName}`}>
+              <IconButton
+                aria-label={`Reorder ${accessibleName}`}
+                size="small"
+                type="button"
+                {...attributes}
+                {...listeners}
+              >
+                <Box aria-hidden="true" component="span" sx={{ lineHeight: 1 }}>
+                  ⋮⋮
+                </Box>
+              </IconButton>
+            </Tooltip>
+            <Typography sx={{ fontWeight: 700 }}>{sectionName}</Typography>
+          </Stack>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={block.visible}
+                onChange={(event) =>
+                  onUpdate({ visible: event.target.checked })
+                }
+                slotProps={{
+                  input: { 'aria-label': `${accessibleName} visible` },
+                }}
+              />
+            }
+            label="Visible"
+            labelPlacement="start"
+            sx={{ ml: 0 }}
+          />
+        </Stack>
+        <TextField
+          error={Boolean(error)}
+          fullWidth
+          helperText={error}
+          label={`${sectionName} section title`}
+          onChange={(event) => onUpdate({ title: event.target.value })}
+          required
+          value={block.title}
+        />
+        <Button
+          aria-label={`Remove ${accessibleName}`}
+          color="error"
+          onClick={onRemove}
+          sx={{ alignSelf: 'flex-end' }}
+          type="button"
+        >
+          Remove
+        </Button>
+      </Stack>
+    </Paper>
+  );
+}
+
 function TemplateEditor({
   clinicId,
   template,
@@ -120,6 +249,7 @@ function TemplateEditor({
   const [baseline, setBaseline] = useState<EditorDraft>(() =>
     createDraft(template),
   );
+  const [addSectionOpen, setAddSectionOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const fieldErrors = useMemo(() => getFieldErrors(draft), [draft]);
   const validation = useMemo(
@@ -127,6 +257,19 @@ function TemplateEditor({
     [draft],
   );
   const isDirty = draftFingerprint(draft) !== draftFingerprint(baseline);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+  const presentBlockTypes = useMemo(
+    () => new Set(draft.configuration.blocks.map((block) => block.type)),
+    [draft.configuration.blocks],
+  );
+  const missingBlockTypes = supportedReportBlockTypes.filter(
+    (type) => !presentBlockTypes.has(type),
+  );
 
   const patientsQuery = useQuery({
     queryKey: patientQueryKeys.list(clinicId),
@@ -169,18 +312,69 @@ function TemplateEditor({
   }
 
   function updateBlock(
-    index: number,
+    id: string,
     changes: Partial<EditorDraft['configuration']['blocks'][number]>,
   ) {
     setDraft((current) => ({
       ...current,
       configuration: {
         ...current.configuration,
-        blocks: current.configuration.blocks.map((block, blockIndex) =>
-          blockIndex === index ? { ...block, ...changes } : block,
+        blocks: current.configuration.blocks.map((block) =>
+          block.id === id ? { ...block, ...changes } : block,
         ),
       },
     }));
+  }
+
+  function removeBlock(id: string) {
+    setDraft((current) => ({
+      ...current,
+      configuration: {
+        ...current.configuration,
+        blocks: current.configuration.blocks.filter((block) => block.id !== id),
+      },
+    }));
+  }
+
+  function addBlock(type: ReportBlockType) {
+    setDraft((current) => {
+      if (current.configuration.blocks.some((block) => block.type === type)) {
+        return current;
+      }
+
+      return {
+        ...current,
+        configuration: {
+          ...current.configuration,
+          blocks: [
+            ...current.configuration.blocks,
+            createDefaultReportTemplateBlock(type),
+          ],
+        },
+      };
+    });
+    setAddSectionOpen(false);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const overId = event.over?.id;
+
+    setDraft((current) => {
+      const blocks = reorderTemplateBlocks(
+        current.configuration.blocks,
+        String(event.active.id),
+        overId === undefined ? undefined : String(overId),
+      );
+
+      if (blocks === current.configuration.blocks) {
+        return current;
+      }
+
+      return {
+        ...current,
+        configuration: { ...current.configuration, blocks },
+      };
+    });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -315,58 +509,63 @@ function TemplateEditor({
                   />
 
                   <Box component="section">
-                    <Typography component="h3" variant="h6">
-                      Sections
-                    </Typography>
+                    <Stack
+                      direction="row"
+                      spacing={2}
+                      sx={{
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <Typography component="h3" variant="h6">
+                        Sections
+                      </Typography>
+                      <Button
+                        disabled={missingBlockTypes.length === 0}
+                        onClick={() => setAddSectionOpen(true)}
+                        type="button"
+                        variant="outlined"
+                      >
+                        Add Section
+                      </Button>
+                    </Stack>
                     {draft.configuration.blocks.length === 0 ? (
                       <Alert severity="info" sx={{ mt: 2 }}>
-                        This template has no configurable sections.
+                        No configurable sections yet.
                       </Alert>
                     ) : (
-                      <Stack spacing={2} sx={{ mt: 2 }}>
-                        {draft.configuration.blocks.map((block, index) => (
-                          <Paper
-                            key={block.id}
-                            sx={{ p: 2 }}
-                            variant="outlined"
-                          >
-                            <Stack spacing={1.5}>
-                              <FormControlLabel
-                                control={
-                                  <Switch
-                                    checked={block.visible}
-                                    onChange={(event) =>
-                                      updateBlock(index, {
-                                        visible: event.target.checked,
-                                      })
-                                    }
-                                  />
+                      <DndContext
+                        collisionDetection={closestCenter}
+                        onDragEnd={handleDragEnd}
+                        sensors={sensors}
+                      >
+                        <SortableContext
+                          items={draft.configuration.blocks.map(
+                            (block) => block.id,
+                          )}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          <Stack spacing={2} sx={{ mt: 2 }}>
+                            {draft.configuration.blocks.map((block, index) => (
+                              <SortableSectionCard
+                                block={block}
+                                error={fieldErrors.blockTitles[index]}
+                                key={block.id}
+                                onRemove={() => removeBlock(block.id)}
+                                onUpdate={(changes) =>
+                                  updateBlock(block.id, changes)
                                 }
-                                label={`${block.title || 'Untitled section'} visible`}
-                                labelPlacement="start"
-                                sx={{
-                                  justifyContent: 'space-between',
-                                  ml: 0,
-                                }}
                               />
-                              <TextField
-                                error={Boolean(fieldErrors.blockTitles[index])}
-                                fullWidth
-                                helperText={fieldErrors.blockTitles[index]}
-                                label={`${block.type} section title`}
-                                onChange={(event) =>
-                                  updateBlock(index, {
-                                    title: event.target.value,
-                                  })
-                                }
-                                required
-                                value={block.title}
-                              />
-                            </Stack>
-                          </Paper>
-                        ))}
-                      </Stack>
+                            ))}
+                          </Stack>
+                        </SortableContext>
+                      </DndContext>
                     )}
+                    {missingBlockTypes.length === 0 ? (
+                      <Typography color="text.secondary" sx={{ mt: 1.5 }}>
+                        All available sections have been added.
+                      </Typography>
+                    ) : null}
                   </Box>
                 </Stack>
               </Paper>
@@ -447,6 +646,30 @@ function TemplateEditor({
             {successMessage}
           </Alert>
         </Snackbar>
+        <Dialog
+          fullWidth
+          maxWidth="xs"
+          onClose={() => setAddSectionOpen(false)}
+          open={addSectionOpen}
+        >
+          <DialogTitle>Add Section</DialogTitle>
+          <DialogContent dividers>
+            <List disablePadding>
+              {missingBlockTypes.map((type) => (
+                <ListItemButton key={type} onClick={() => addBlock(type)}>
+                  <ListItemText
+                    primary={reportSectionDefinitions[type].title}
+                  />
+                </ListItemButton>
+              ))}
+            </List>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setAddSectionOpen(false)} type="button">
+              Cancel
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Container>
     </Box>
   );

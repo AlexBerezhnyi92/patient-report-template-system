@@ -66,15 +66,15 @@ http://localhost:5173/clinics/:clinicId/templates/:templateId/edit
 ```
 
 The editor supports the internal template name, patient-facing report title,
-accent color, section titles, and section visibility. Its live preview uses the
-first available patient from the selected clinic and the same `ReportRenderer`
-as the patient report page; editing remains available with a clear unavailable
-state when the clinic has no patient data. Section ordering and section
-addition/removal are not part of this milestone.
+accent color, section titles and visibility, plus section reordering, addition,
+and removal. Its live preview uses the first available patient from the selected
+clinic and the same `ReportRenderer` as the patient report page; editing remains
+available with a clear unavailable state when the clinic has no patient data.
 
 Template creation supports two starting points. **Base** includes the eight
-supported report sections in their recommended order; **Blank** has no
-configurable sections while retaining the system-controlled report header.
+supported report sections in their recommended order; **Blank** starts with no
+configurable sections while retaining the system-controlled report header and
+can be composed incrementally in the editor.
 
 Implemented API endpoints:
 
