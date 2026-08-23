@@ -42,7 +42,15 @@ Start the frontend and backend development servers together:
 pnpm dev
 ```
 
-The frontend is available at `http://localhost:5173`. The API base URL is `http://localhost:3000`.
+The frontend is available at `http://localhost:5173`. The API base URL defaults
+to `http://localhost:3000` and can be changed with `VITE_API_BASE_URL`. The Nest
+API enables CORS so the local Vite server can read it directly.
+
+Open the seeded Longevia report at:
+
+```text
+http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/patients/20000000-0000-4000-8000-000000000001/report?templateId=30000000-0000-4000-8000-000000000001
+```
 
 Implemented API endpoints:
 
@@ -72,6 +80,12 @@ Run the API integration tests against local PostgreSQL:
 
 ```bash
 pnpm --filter @patient-report/api test
+```
+
+Run the frontend renderer tests:
+
+```bash
+pnpm --filter @patient-report/web test
 ```
 
 To inspect local data in Prisma Studio:

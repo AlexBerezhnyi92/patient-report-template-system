@@ -28,3 +28,16 @@
 - No template `DELETE` endpoint is implemented because deletion is not required by the current assignment.
 - Controllers remain thin, and focused NestJS services own Prisma access and application behavior.
 - No repository abstraction is added over Prisma because it would add indirection without current value.
+
+## Milestone 4
+
+- A single `ReportRenderer` renders actual reports and will later serve as the editor preview renderer.
+- `ReportRenderer` is a pure presentation component and performs no fetching.
+- The report header is system-controlled and always rendered.
+- Template array order controls section order, while each block's `visible` value controls section visibility.
+- Health Deep Dive biomarker classification counts are derived at render time.
+- Material UI provides accessible, consistent application and report primitives.
+- TanStack Query owns frontend server-state fetching.
+- React Router provides URL-addressable report views.
+- The Milestone 4 report view is read-only.
+- PDF pagination and output remain out of scope.

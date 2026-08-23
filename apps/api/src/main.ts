@@ -10,6 +10,7 @@ async function bootstrap(): Promise<void> {
   const port = Number(process.env.PORT ?? 3000);
 
   app.enableShutdownHooks();
+  app.enableCors();
   await app.listen(port);
 
   console.log(`${SYSTEM_NAME} API is running on port ${port}`);
