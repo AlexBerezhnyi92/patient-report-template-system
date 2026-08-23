@@ -1,79 +1,98 @@
-# Decisions
+# Engineering Decisions
 
-- Node.js 24 LTS is the runtime.
-- The latest stable, mutually compatible dependency versions are used.
-- The repository is a pnpm TypeScript monorepo.
-- React with Vite and NestJS are separate web and API applications.
-- PostgreSQL and Prisma will provide persistence.
-- Clinic is the tenant boundary.
-- Every Patient and ReportTemplate belongs to exactly one Clinic.
-- Patient report data and report template configuration are stored as PostgreSQL JSONB.
-- Patient report content and report presentation are separate models. Clinical content belongs to `PatientReportData`; presentation belongs to `ReportTemplateConfig`.
-- Shared Zod schemas are the runtime source of truth, and their TypeScript types are inferred rather than maintained separately.
-- `PatientReportData` follows the major structural patterns of the supplied patient-report reference while using shortened synthetic content.
-- Template configuration stores controlled presentation settings only, not medical data or an arbitrary CSS object.
-- The report header is system-controlled rather than represented as a removable template block.
-- Template block array order defines report section order.
-- Biomarker classification counts are derived rather than persisted.
-- Mixed human-readable measurement values remain strings because report metrics may be numeric-looking values or textual states.
-- `ReportTemplate.schemaVersion` is the single source of truth for the template schema version and is not duplicated in configuration JSON.
-- Clinic deletion is restricted while related patients or report templates exist. This prevents accidental deletion of patient medical data and requires explicit dependent-record handling.
-- Database changes are committed as Prisma migrations instead of relying on `db push`, so schema changes are reproducible and reviewable.
-- REST is used for the API because the current resource model and frontend data needs are small and predictable.
-- API resources are scoped by Clinic as the tenant boundary.
-- Cross-tenant resource access returns `404 Not Found` so the API does not reveal whether a resource exists in another clinic.
-- Shared Zod schemas validate template write requests and template configuration at the API boundary.
-- Template `PUT` requests fully replace the editable `name` and `configuration` fields.
-- Template `schemaVersion` is server-managed and is currently set to `1`.
-- No template `DELETE` endpoint is implemented because deletion is not required by the current assignment.
-- Controllers remain thin, and focused NestJS services own Prisma access and application behavior.
-- No repository abstraction is added over Prisma because it would add indirection without current value.
+## Scope and product approach
 
-## Milestone 4
+The editor is a block-based report builder rather than a free-form canvas.
+Clinics can change branding, section titles, visibility, composition, and
+ordering while the application retains control over layout and supported data.
+This provides useful customization without introducing arbitrary HTML, complex
+layout state, or a WYSIWYG editing surface.
 
-- A single `ReportRenderer` renders actual reports and will later serve as the editor preview renderer.
-- `ReportRenderer` is a pure presentation component and performs no fetching.
-- The report header is system-controlled and always rendered.
-- Template array order controls section order, while each block's `visible` value controls section visibility.
-- Health Deep Dive biomarker classification counts are derived at render time.
-- Material UI provides accessible, consistent application and report primitives.
-- TanStack Query owns frontend server-state fetching.
-- React Router provides URL-addressable report views.
-- The Milestone 4 report view is read-only.
-- PDF pagination and output remain out of scope.
+Node.js 24 LTS and pnpm are used across a TypeScript monorepo containing a Vite
+React frontend, a NestJS API, and a shared domain-contract package.
 
-## Milestone 5
+## Domain model
 
-- Template creation has two explicit starting points: Base and Blank.
-- The Base default contains all eight currently supported report section types.
-- The Blank default contains no configurable sections; the report header remains system-controlled.
-- The internal template name and patient-facing report title are separate concepts.
-- Clinic selection intentionally substitutes for authenticated tenant context in this take-home.
-- Creation uses a TanStack Query mutation followed by clinic-list invalidation.
-- Default template configurations are centralized in the shared domain package and validated through the shared Zod schema.
-- Template editing remains intentionally outside Milestone 5.
+`Clinic` is the tenant boundary. Every `Patient` and `ReportTemplate` belongs to
+exactly one clinic, and API lookups include both the clinic ID and resource ID.
 
-## Milestone 6
+Patient report content and presentation are separate models. Structured
+clinical content belongs to `PatientReportData`; presentation belongs to
+`ReportTemplateConfig`. This lets multiple templates render the same patient
+data without copying or mutating medical content. Biomarker classification
+counts are derived at render time, and mixed human-readable measurement values
+remain strings because they may be numeric values or textual states.
 
-- Template editing operates on local draft state rather than mutating TanStack Query cache objects.
-- Live preview reuses the same `ReportRenderer` as the patient report page.
-- Preview changes remain local until Save is explicitly requested.
-- Template `PUT` continues to fully replace the editable template name and configuration.
-- The first patient in the selected clinic supplies preview data for this take-home; production could offer a selectable patient or dedicated preview fixtures.
-- Shared Zod write contracts validate editor state before persistence.
-- The template management name and patient-facing report title are independently editable.
-- Blank templates remain valid and render a header-only preview.
-- Section ordering, addition, and removal remain intentionally outside Milestone 6.
+## Template model
 
-## Milestone 7
+Template configuration is stored as JSONB with a server-managed
+`schemaVersion`. JSONB keeps the ordered, nested configuration cohesive and
+allows controlled evolution without a table for every presentation property;
+the trade-off is that application validation and future version migrations are
+essential.
 
-- dnd-kit provides accessible pointer and keyboard sortable section ordering.
-- Block array order remains the authoritative report section order.
-- Removing a section removes presentation configuration only and never patient report data.
-- Hidden sections remain configured while removed sections do not; the states are intentionally distinct.
-- Each supported block type may currently appear at most once.
-- Add Section offers only missing supported section types.
-- New sections use centralized canonical IDs and titles and start visible.
-- Blank templates can be composed incrementally through Add Section.
-- Reordering, addition, and removal remain local draft changes until explicit Save.
-- Free-form and custom block types remain outside the current scope.
+The configuration contains controlled block types, not arbitrary CSS or
+medical data. Array order is authoritative. A hidden section stays configured
+and can be shown again, while a removed section no longer appears in the
+configuration. Each known section type can occur at most once. The report
+header is system-controlled and sits outside the configurable block array.
+
+## Validation
+
+Shared Zod schemas are the runtime source of truth for patient data, template
+configuration, and template write requests. TypeScript types are inferred from
+those schemas. The frontend validates drafts before sending them, and the API
+validates again before persistence so malformed clients cannot bypass the
+contract.
+
+## API
+
+REST fits the current small, predictable resource model better than GraphQL.
+Routes are nested under clinics, and cross-tenant or missing resources return
+the same `404 Not Found` response to avoid disclosing resource existence.
+
+`PUT` fully replaces the editable template name and configuration, matching the
+editor's complete local draft and explicit Save behavior. There is no public
+`DELETE` endpoint because deletion is not part of the assignment. Controllers
+stay thin and focused services own Prisma access; an additional repository
+abstraction would add indirection without a current benefit.
+
+## Frontend
+
+`ReportRenderer` is a pure presentation component with no data fetching. The
+patient report page and editor preview use the same renderer, preventing preview
+and saved output from drifting apart.
+
+TanStack Query owns server state and cache invalidation. The editor keeps a
+local draft so changes remain isolated until explicit Save. React Router makes
+clinic, template, and patient report context URL-addressable. dnd-kit provides
+pointer and keyboard section ordering while the block array remains the source
+of truth.
+
+The first patient in a clinic supplies preview data for this take-home. Editing
+still works with an unavailable preview when no patient data exists.
+
+## Persistence
+
+PostgreSQL provides durable relational ownership and JSONB configuration
+storage. Prisma supplies typed access and committed migrations so a clean
+database can be reproduced without `db push`.
+
+Clinic deletion uses `RESTRICT` while patients or templates exist. This avoids
+accidentally cascading removal of patient data and requires explicit handling
+of dependent records.
+
+## Trade-offs and production evolution
+
+The following are intentionally not implemented. A production system would
+likely add:
+
+- Authentication, role-based authorization, and richer tenant context
+- Audit logs plus template history, publishing, and version migrations
+- Dedicated preview patients or selectable preview datasets
+- Richer controlled layouts if customer needs justify the added complexity
+- Logo and asset storage backed by object storage
+- Server-side PDF generation and print-oriented pagination
+- More sophisticated clinical review and template lifecycle workflows
+
+These are evolution paths, not claims about current functionality.

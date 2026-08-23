@@ -1,133 +1,108 @@
 # Patient Report Template System
 
-Monorepo for the web application, API, shared TypeScript package, and local PostgreSQL database.
+A multi-tenant report-template application where clinics create independent
+templates and render structured patient report data through them.
 
-## Requirements
+## Features
+
+- Two independent clinic tenants with clinic-scoped patients and templates
+- Base and Blank template creation
+- Configurable report title, accent color, section titles, and visibility
+- Add, remove, and drag-to-reorder report sections
+- Live editor preview using the same renderer as saved patient reports
+- Explicit template saving with persisted patient report rendering
+- Generic `404`/unavailable behavior for cross-tenant resource access
+
+## Tech stack
+
+**Frontend:** React, TypeScript, Vite, Material UI, TanStack Query, React Router,
+and dnd-kit.
+
+**Backend:** Node.js, NestJS, Prisma, PostgreSQL, and Zod.
+
+**Testing:** Vitest, React Testing Library, Node/Nest tests, and Playwright.
+
+## Prerequisites
 
 - Node.js 24.18.0
 - pnpm 11.22.0
 - Docker with Docker Compose
 
-## Setup
+## Running locally
 
-Install dependencies:
+From a clean clone:
 
 ```bash
 corepack enable
 pnpm install
-```
 
-Create the local environment file:
-
-```bash
 cp .env.example .env
-```
 
-Start PostgreSQL:
-
-```bash
 docker compose up -d
-```
 
-Apply database migrations and load deterministic local seed data:
-
-```bash
+pnpm prisma:generate
 pnpm prisma:migrate
 pnpm prisma:seed
-```
 
-Start the frontend and backend development servers together:
-
-```bash
 pnpm dev
 ```
 
-The frontend is available at `http://localhost:5173`. The API base URL defaults
-to `http://localhost:3000` and can be changed with `VITE_API_BASE_URL`. The Nest
-API enables CORS so the local Vite server can read it directly.
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:3000`
+- Health check: `http://localhost:3000/health`
 
-Open the seeded Longevia report at:
+The default environment values in `.env.example` match `docker-compose.yml`.
+Use `VITE_API_BASE_URL` to point the frontend at a different API origin.
 
-```text
-http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/patients/20000000-0000-4000-8000-000000000001/report?templateId=30000000-0000-4000-8000-000000000001
-```
+## Demo
 
-Manage report templates for either seeded clinic at:
+Template management:
 
-```text
-http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/templates
-http://localhost:5173/clinics/10000000-0000-4000-8000-000000000002/templates
-```
+- [Longevia Health Clinic](http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/templates)
+- [Nova Wellness Center](http://localhost:5173/clinics/10000000-0000-4000-8000-000000000002/templates)
 
-Edit a clinic template at:
+Seeded patient reports:
 
-```text
-http://localhost:5173/clinics/:clinicId/templates/:templateId/edit
-```
+- [Daniel Carter — Comprehensive Health Report](http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/patients/20000000-0000-4000-8000-000000000001/report?templateId=30000000-0000-4000-8000-000000000001)
+- [Emma Wilson — Executive Wellness Report](http://localhost:5173/clinics/10000000-0000-4000-8000-000000000002/patients/20000000-0000-4000-8000-000000000002/report?templateId=30000000-0000-4000-8000-000000000002)
 
-The editor supports the internal template name, patient-facing report title,
-accent color, section titles and visibility, plus section reordering, addition,
-and removal. Its live preview uses the first available patient from the selected
-clinic and the same `ReportRenderer` as the patient report page; editing remains
-available with a clear unavailable state when the clinic has no patient data.
+## Testing
 
-Template creation supports two starting points. **Base** includes the eight
-supported report sections in their recommended order; **Blank** starts with no
-configurable sections while retaining the system-controlled report header and
-can be composed incrementally in the editor.
-
-Implemented API endpoints:
-
-- `GET /health`
-- `GET /clinics`
-- `GET /clinics/:clinicId/patients`
-- `GET /clinics/:clinicId/patients/:patientId`
-- `GET /clinics/:clinicId/templates`
-- `GET /clinics/:clinicId/templates/:templateId`
-- `POST /clinics/:clinicId/templates`
-- `PUT /clinics/:clinicId/templates/:templateId`
-
-Run only the backend in development:
+PostgreSQL must be running and migrated for the API integration tests and
+Playwright E2E tests. Install the Playwright Chromium binary once after
+installing dependencies:
 
 ```bash
-pnpm --filter @patient-report/api dev
+pnpm exec playwright install chromium
 ```
 
-Smoke-test it with:
-
-```bash
-curl http://localhost:3000/health
-curl http://localhost:3000/clinics
-```
-
-Run the API integration tests against local PostgreSQL:
-
-```bash
-pnpm --filter @patient-report/api test
-```
-
-Run the frontend renderer and template-management tests:
-
-```bash
-pnpm --filter @patient-report/web test
-```
-
-To inspect local data in Prisma Studio:
-
-```bash
-pnpm prisma:studio
-```
-
-## Validation
+Run the complete verification set:
 
 ```bash
 pnpm lint
 pnpm typecheck
 pnpm test
-pnpm format:check
-pnpm prisma:generate
-pnpm prisma:validate
-pnpm prisma:migrate
-pnpm prisma:seed
+pnpm e2e
 pnpm build
+pnpm format:check
 ```
+
+`pnpm test` keeps the fast workspace suites separate from Playwright. Use
+`pnpm e2e:ui` for Playwright's interactive runner. E2E setup seeds canonical
+records and removes only templates whose names use the dedicated E2E prefix;
+teardown removes those templates and reseeds the demo records.
+
+## Assumptions and scope
+
+- Authentication is intentionally simplified; the clinic selector represents
+  tenant context.
+- Patient report content is mocked, structured data; input PDF parsing and
+  output PDF generation are out of scope.
+- The report header is system-controlled and cannot be removed.
+- Templates support the eight known section types, with each type appearing at
+  most once.
+- The editor is a controlled block builder, not an arbitrary canvas or
+  WYSIWYG layout tool.
+
+See [DECISIONS.md](./DECISIONS.md) for the engineering trade-offs and likely
+production evolution.

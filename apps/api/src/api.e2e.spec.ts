@@ -18,7 +18,7 @@ import {
   seedRecords,
 } from './database/seed.js';
 
-const TEST_TEMPLATE_PREFIX = 'Milestone 3 API test - ';
+const TEST_TEMPLATE_PREFIX = 'API integration test - ';
 const nonexistentClinicId = '10000000-0000-4000-8000-000000000099';
 const nonexistentPatientId = '20000000-0000-4000-8000-000000000099';
 

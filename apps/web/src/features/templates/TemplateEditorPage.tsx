@@ -448,7 +448,7 @@ function TemplateEditor({
                 gap: 3,
                 gridTemplateColumns: {
                   xs: '1fr',
-                  md: 'minmax(300px, 2fr) minmax(0, 3fr)',
+                  lg: 'minmax(340px, 2fr) minmax(0, 3fr)',
                 },
               }}
             >
@@ -614,8 +614,8 @@ function TemplateEditor({
                     aria-label="Patient report live preview"
                     role="region"
                     sx={{
-                      maxHeight: { md: 'calc(100vh - 230px)' },
-                      overflow: { md: 'auto' },
+                      maxHeight: { lg: 'calc(100vh - 230px)' },
+                      overflow: { lg: 'auto' },
                     }}
                   >
                     <ReportRenderer

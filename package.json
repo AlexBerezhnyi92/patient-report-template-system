@@ -13,6 +13,8 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "pnpm -r --sort --if-present typecheck",
     "test": "pnpm -r --sort --if-present test",
+    "e2e": "pnpm --filter @patient-report/shared build && playwright test",
+    "e2e:ui": "pnpm --filter @patient-report/shared build && playwright test --ui",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "prisma:generate": "pnpm --filter @patient-report/api prisma:generate",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.62.1",
     "concurrently": "10.0.5",
     "eslint": "10.9.0",
     "eslint-plugin-react-hooks": "7.1.1",
