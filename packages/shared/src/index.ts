@@ -10,8 +10,10 @@ export {
   reportBlockTypeSchema,
   reportTemplateBlockSchema,
   reportTemplateConfigSchema,
+  reportTemplateWriteRequestSchema,
   supportedReportBlockTypes,
   type ReportBlockType,
   type ReportTemplateBlock,
   type ReportTemplateConfig,
+  type ReportTemplateWriteRequest,
 } from './report-template.js';

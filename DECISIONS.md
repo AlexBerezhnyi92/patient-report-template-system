@@ -19,3 +19,12 @@
 - `ReportTemplate.schemaVersion` is the single source of truth for the template schema version and is not duplicated in configuration JSON.
 - Clinic deletion is restricted while related patients or report templates exist. This prevents accidental deletion of patient medical data and requires explicit dependent-record handling.
 - Database changes are committed as Prisma migrations instead of relying on `db push`, so schema changes are reproducible and reviewable.
+- REST is used for the API because the current resource model and frontend data needs are small and predictable.
+- API resources are scoped by Clinic as the tenant boundary.
+- Cross-tenant resource access returns `404 Not Found` so the API does not reveal whether a resource exists in another clinic.
+- Shared Zod schemas validate template write requests and template configuration at the API boundary.
+- Template `PUT` requests fully replace the editable `name` and `configuration` fields.
+- Template `schemaVersion` is server-managed and is currently set to `1`.
+- No template `DELETE` endpoint is implemented because deletion is not required by the current assignment.
+- Controllers remain thin, and focused NestJS services own Prisma access and application behavior.
+- No repository abstraction is added over Prisma because it would add indirection without current value.

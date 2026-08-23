@@ -61,6 +61,16 @@ export const reportTemplateConfigSchema = z
     });
   });
 
+export const reportTemplateWriteRequestSchema = z
+  .object({
+    name: requiredString,
+    configuration: reportTemplateConfigSchema,
+  })
+  .strict();
+
 export type ReportBlockType = z.infer<typeof reportBlockTypeSchema>;
 export type ReportTemplateBlock = z.infer<typeof reportTemplateBlockSchema>;
 export type ReportTemplateConfig = z.infer<typeof reportTemplateConfigSchema>;
+export type ReportTemplateWriteRequest = z.infer<
+  typeof reportTemplateWriteRequestSchema
+>;

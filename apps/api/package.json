@@ -12,7 +12,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm --filter @patient-report/shared build && node --import tsx --test src/health/health.controller.spec.ts src/database/seed.spec.ts",
+    "test": "pnpm --filter @patient-report/shared build && node --test-concurrency=1 --import tsx --test src/health/health.controller.spec.ts src/database/seed.spec.ts src/api.e2e.spec.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",

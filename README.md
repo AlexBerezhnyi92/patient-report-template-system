@@ -42,7 +42,37 @@ Start the frontend and backend development servers together:
 pnpm dev
 ```
 
-The frontend is available at `http://localhost:5173` and the API health endpoint at `http://localhost:3000/health`.
+The frontend is available at `http://localhost:5173`. The API base URL is `http://localhost:3000`.
+
+Implemented API endpoints:
+
+- `GET /health`
+- `GET /clinics`
+- `GET /clinics/:clinicId/patients`
+- `GET /clinics/:clinicId/patients/:patientId`
+- `GET /clinics/:clinicId/templates`
+- `GET /clinics/:clinicId/templates/:templateId`
+- `POST /clinics/:clinicId/templates`
+- `PUT /clinics/:clinicId/templates/:templateId`
+
+Run only the backend in development:
+
+```bash
+pnpm --filter @patient-report/api dev
+```
+
+Smoke-test it with:
+
+```bash
+curl http://localhost:3000/health
+curl http://localhost:3000/clinics
+```
+
+Run the API integration tests against local PostgreSQL:
+
+```bash
+pnpm --filter @patient-report/api test
+```
 
 To inspect local data in Prisma Studio:
 
