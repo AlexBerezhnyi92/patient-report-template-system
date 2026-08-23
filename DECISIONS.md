@@ -19,17 +19,15 @@ exactly one clinic, and API lookups include both the clinic ID and resource ID.
 Patient report content and presentation are separate models. Structured
 clinical content belongs to `PatientReportData`; presentation belongs to
 `ReportTemplateConfig`. This lets multiple templates render the same patient
-data without copying or mutating medical content. Biomarker classification
-counts are derived at render time, and mixed human-readable measurement values
-remain strings because they may be numeric values or textual states.
+data without copying or mutating medical content.
 
 ## Template model
 
-Template configuration is stored as JSONB with a server-managed
-`schemaVersion`. JSONB keeps the ordered, nested configuration cohesive and
-allows controlled evolution without a table for every presentation property;
-the trade-off is that application validation and future version migrations are
-essential.
+Template configuration is stored as JSONB, while `schemaVersion` is stored
+explicitly on the `ReportTemplate` record and managed by the server. JSONB
+keeps the ordered, nested configuration cohesive and avoids a relational table
+for every presentation property; the trade-off is that application validation
+and future schema migrations are required.
 
 The configuration contains controlled block types, not arbitrary CSS or
 medical data. Array order is authoritative. A hidden section stays configured
@@ -47,15 +45,18 @@ contract.
 
 ## API
 
-REST fits the current small, predictable resource model better than GraphQL.
+REST was chosen because the current resource model and access patterns are
+small and predictable, so GraphQL would add complexity without a clear benefit.
 Routes are nested under clinics, and cross-tenant or missing resources return
 the same `404 Not Found` response to avoid disclosing resource existence.
 
-`PUT` fully replaces the editable template name and configuration, matching the
-editor's complete local draft and explicit Save behavior. There is no public
-`DELETE` endpoint because deletion is not part of the assignment. Controllers
-stay thin and focused services own Prisma access; an additional repository
-abstraction would add indirection without a current benefit.
+`PUT` fully replaces the editable template name and configuration. The editor
+owns the complete template draft, and the configuration is small enough that
+full replacement is simpler and more predictable than field-level patching.
+There is no public `DELETE` endpoint because deletion is not part of the
+assignment. Controllers stay thin and focused services own Prisma access; an
+additional repository abstraction would add indirection without a clear
+benefit.
 
 ## Frontend
 
@@ -88,7 +89,8 @@ The following are intentionally not implemented. A production system would
 likely add:
 
 - Authentication, role-based authorization, and richer tenant context
-- Audit logs plus template history, publishing, and version migrations
+- Audit logs, template history/versioning, publishing workflows, and schema
+  migrations
 - Dedicated preview patients or selectable preview datasets
 - Richer controlled layouts if customer needs justify the added complexity
 - Logo and asset storage backed by object storage

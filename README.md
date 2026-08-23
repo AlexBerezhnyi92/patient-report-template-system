@@ -10,7 +10,8 @@ templates and render structured patient report data through them.
 - Configurable report title, accent color, section titles, and visibility
 - Add, remove, and drag-to-reorder report sections
 - Live editor preview using the same renderer as saved patient reports
-- Explicit template saving with persisted patient report rendering
+- Explicit template saving with persisted configuration
+- Patient reports rendered from the clinic's saved template
 - Generic `404`/unavailable behavior for cross-tenant resource access
 
 ## Tech stack
@@ -20,7 +21,17 @@ and dnd-kit.
 
 **Backend:** Node.js, NestJS, Prisma, PostgreSQL, and Zod.
 
-**Testing:** Vitest, React Testing Library, Node/Nest tests, and Playwright.
+**Testing:** Vitest, React Testing Library, NestJS API/integration tests, and
+Playwright E2E.
+
+## Architecture
+
+- `Clinic` is the tenant boundary for patients and report templates.
+- Patient report data is separate from template presentation configuration.
+- Template configuration is stored as versioned JSONB in PostgreSQL.
+- The editor keeps a local draft and persists changes only on explicit save.
+- The same `ReportRenderer` powers the live editor preview and saved patient
+  reports.
 
 ## Prerequisites
 
