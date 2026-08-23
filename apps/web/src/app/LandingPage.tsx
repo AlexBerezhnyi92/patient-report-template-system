@@ -2,7 +2,7 @@ import { Box, Button, Container, Paper, Typography } from '@mui/material';
 import { SYSTEM_NAME } from '@patient-report/shared';
 import { Link as RouterLink } from 'react-router-dom';
 
-import { LONGEVIA_DEMO_REPORT_PATH } from './demo';
+import { LONGEVIA_DEMO_REPORT_PATH, LONGEVIA_TEMPLATES_PATH } from './demo';
 
 export function LandingPage() {
   return (
@@ -31,14 +31,24 @@ export function LandingPage() {
             View structured patient report data through a clinic-specific saved
             report template.
           </Typography>
-          <Button
-            component={RouterLink}
-            size="large"
-            to={LONGEVIA_DEMO_REPORT_PATH}
-            variant="contained"
-          >
-            Open seeded demo report →
-          </Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+            <Button
+              component={RouterLink}
+              size="large"
+              to={LONGEVIA_DEMO_REPORT_PATH}
+              variant="contained"
+            >
+              Open seeded demo report →
+            </Button>
+            <Button
+              component={RouterLink}
+              size="large"
+              to={LONGEVIA_TEMPLATES_PATH}
+              variant="outlined"
+            >
+              Manage templates
+            </Button>
+          </Box>
         </Paper>
       </Container>
     </Box>

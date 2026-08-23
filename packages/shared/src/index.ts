@@ -7,6 +7,10 @@ export {
   type PatientReportData,
 } from './patient-report.js';
 export {
+  createBaseReportTemplateConfig,
+  createBlankReportTemplateConfig,
+} from './report-template-defaults.js';
+export {
   reportBlockTypeSchema,
   reportTemplateBlockSchema,
   reportTemplateConfigSchema,

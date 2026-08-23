@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  createBaseReportTemplateConfig,
+  createBlankReportTemplateConfig,
   patientReportDataSchema,
   reportTemplateConfigSchema,
+  supportedReportBlockTypes,
 } from '../src/index.js';
 
 const validPatientReport = {
@@ -202,4 +205,44 @@ test('ReportTemplateConfig rejects an invalid accent color', () => {
     }).success,
     false,
   );
+});
+
+test('base report template default is valid and includes every supported block in order', () => {
+  const configuration = createBaseReportTemplateConfig();
+
+  assert.equal(
+    reportTemplateConfigSchema.safeParse(configuration).success,
+    true,
+  );
+  assert.deepEqual(
+    configuration.blocks.map((block) => block.type),
+    supportedReportBlockTypes,
+  );
+  assert.equal(configuration.blocks.length, 8);
+  assert.equal(
+    configuration.blocks.every((block) => block.visible),
+    true,
+  );
+});
+
+test('blank report template default is valid and has no configurable blocks', () => {
+  const configuration = createBlankReportTemplateConfig();
+
+  assert.equal(
+    reportTemplateConfigSchema.safeParse(configuration).success,
+    true,
+  );
+  assert.deepEqual(configuration.blocks, []);
+});
+
+test('report template default factories return independent objects', () => {
+  const firstBase = createBaseReportTemplateConfig();
+  const secondBase = createBaseReportTemplateConfig();
+  const firstBlank = createBlankReportTemplateConfig();
+  const secondBlank = createBlankReportTemplateConfig();
+
+  assert.notEqual(firstBase, secondBase);
+  assert.notEqual(firstBase.blocks, secondBase.blocks);
+  assert.notEqual(firstBlank, secondBlank);
+  assert.notEqual(firstBlank.theme, secondBlank.theme);
 });

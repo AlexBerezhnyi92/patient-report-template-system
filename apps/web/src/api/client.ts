@@ -6,22 +6,67 @@ export const API_BASE_URL = (
 ).replace(/\/$/, '');
 
 export class ApiError extends Error {
-  constructor(public readonly status: number) {
-    super('Unable to load report data.');
+  constructor(
+    public readonly status: number,
+    message = 'The request could not be completed.',
+  ) {
+    super(message);
     this.name = 'ApiError';
   }
 }
 
-export async function getJson(path: string): Promise<unknown> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw new ApiError(response.status);
+function getErrorMessage(payload: unknown): string | undefined {
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    Array.isArray(payload)
+  ) {
+    return undefined;
   }
 
-  return response.json() as Promise<unknown>;
+  const message = (payload as Record<string, unknown>).message;
+
+  if (typeof message === 'string') {
+    return message;
+  }
+
+  if (
+    Array.isArray(message) &&
+    message.every((item) => typeof item === 'string')
+  ) {
+    return message.join(' ');
+  }
+
+  return undefined;
+}
+
+async function requestJson(path: string, init?: RequestInit): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      Accept: 'application/json',
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+  });
+  const payload: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new ApiError(response.status, getErrorMessage(payload));
+  }
+
+  return payload;
+}
+
+export function getJson(path: string): Promise<unknown> {
+  return requestJson(path);
+}
+
+export function postJson(path: string, body: unknown): Promise<unknown> {
+  return requestJson(path, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
 }
 
 export function requireRecord(value: unknown): Record<string, unknown> {
@@ -39,6 +84,19 @@ export function requireString(
   const value = record[key];
 
   if (typeof value !== 'string') {
+    throw new Error('The API returned an invalid response.');
+  }
+
+  return value;
+}
+
+export function requireNumber(
+  record: Record<string, unknown>,
+  key: string,
+): number {
+  const value = record[key];
+
+  if (typeof value !== 'number') {
     throw new Error('The API returned an invalid response.');
   }
 

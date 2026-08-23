@@ -41,3 +41,14 @@
 - React Router provides URL-addressable report views.
 - The Milestone 4 report view is read-only.
 - PDF pagination and output remain out of scope.
+
+## Milestone 5
+
+- Template creation has two explicit starting points: Base and Blank.
+- The Base default contains all eight currently supported report section types.
+- The Blank default contains no configurable sections; the report header remains system-controlled.
+- The internal template name and patient-facing report title are separate concepts.
+- Clinic selection intentionally substitutes for authenticated tenant context in this take-home.
+- Creation uses a TanStack Query mutation followed by clinic-list invalidation.
+- Default template configurations are centralized in the shared domain package and validated through the shared Zod schema.
+- Template editing remains intentionally outside Milestone 5.

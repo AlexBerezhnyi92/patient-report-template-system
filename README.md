@@ -52,6 +52,17 @@ Open the seeded Longevia report at:
 http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/patients/20000000-0000-4000-8000-000000000001/report?templateId=30000000-0000-4000-8000-000000000001
 ```
 
+Manage report templates for either seeded clinic at:
+
+```text
+http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/templates
+http://localhost:5173/clinics/10000000-0000-4000-8000-000000000002/templates
+```
+
+Template creation supports two starting points. **Base** includes the eight
+supported report sections in their recommended order; **Blank** has no
+configurable sections while retaining the system-controlled report header.
+
 Implemented API endpoints:
 
 - `GET /health`
@@ -82,7 +93,7 @@ Run the API integration tests against local PostgreSQL:
 pnpm --filter @patient-report/api test
 ```
 
-Run the frontend renderer tests:
+Run the frontend renderer and template-management tests:
 
 ```bash
 pnpm --filter @patient-report/web test
