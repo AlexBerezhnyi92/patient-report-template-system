@@ -65,7 +65,15 @@ pnpm dev
 The default environment values in `.env.example` match `docker-compose.yml`.
 Use `VITE_API_BASE_URL` to point the frontend at a different API origin.
 
-## Demo
+## Local demo
+
+These links point to the local development environment and are available only
+after completing the setup in [Running locally](#running-locally) and starting
+the app with:
+
+```bash
+pnpm dev
+```
 
 Template management:
 
