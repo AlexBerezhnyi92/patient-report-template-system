@@ -7,6 +7,7 @@ import {
 import {
   getJson,
   postJson,
+  putJson,
   requireNumber,
   requireRecord,
   requireString,
@@ -15,6 +16,8 @@ import {
 export const templateQueryKeys = {
   all: ['templates'] as const,
   list: (clinicId: string) => ['templates', clinicId] as const,
+  detail: (clinicId: string, templateId: string) =>
+    ['template', clinicId, templateId] as const,
 };
 
 function parseTemplateDetail(value: unknown) {
@@ -67,6 +70,21 @@ export async function createTemplate(
 
   return parseTemplateDetail(
     await postJson(`/clinics/${clinicId}/templates`, validatedRequest),
+  );
+}
+
+export async function updateTemplate(
+  clinicId: string,
+  templateId: string,
+  request: ReportTemplateWriteRequest,
+) {
+  const validatedRequest = reportTemplateWriteRequestSchema.parse(request);
+
+  return parseTemplateDetail(
+    await putJson(
+      `/clinics/${clinicId}/templates/${templateId}`,
+      validatedRequest,
+    ),
   );
 }
 

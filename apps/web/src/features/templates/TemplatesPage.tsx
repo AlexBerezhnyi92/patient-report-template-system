@@ -179,6 +179,18 @@ export function TemplatesPage() {
                         Schema v{template.schemaVersion} · Updated{' '}
                         {formatUpdatedDate(template.updatedAt)}
                       </Typography>
+                      <Button
+                        onClick={() =>
+                          navigate(
+                            `/clinics/${clinicId}/templates/${template.id}/edit`,
+                          )
+                        }
+                        size="small"
+                        sx={{ mt: 2 }}
+                        variant="outlined"
+                      >
+                        Edit
+                      </Button>
                     </Paper>
                   ))}
                 </Stack>

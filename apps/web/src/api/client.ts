@@ -69,6 +69,13 @@ export function postJson(path: string, body: unknown): Promise<unknown> {
   });
 }
 
+export function putJson(path: string, body: unknown): Promise<unknown> {
+  return requestJson(path, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  });
+}
+
 export function requireRecord(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('The API returned an invalid response.');

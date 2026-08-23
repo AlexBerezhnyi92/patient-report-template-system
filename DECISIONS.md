@@ -52,3 +52,15 @@
 - Creation uses a TanStack Query mutation followed by clinic-list invalidation.
 - Default template configurations are centralized in the shared domain package and validated through the shared Zod schema.
 - Template editing remains intentionally outside Milestone 5.
+
+## Milestone 6
+
+- Template editing operates on local draft state rather than mutating TanStack Query cache objects.
+- Live preview reuses the same `ReportRenderer` as the patient report page.
+- Preview changes remain local until Save is explicitly requested.
+- Template `PUT` continues to fully replace the editable template name and configuration.
+- The first patient in the selected clinic supplies preview data for this take-home; production could offer a selectable patient or dedicated preview fixtures.
+- Shared Zod write contracts validate editor state before persistence.
+- The template management name and patient-facing report title are independently editable.
+- Blank templates remain valid and render a header-only preview.
+- Section ordering, addition, and removal remain intentionally outside Milestone 6.

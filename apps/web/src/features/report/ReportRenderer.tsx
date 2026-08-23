@@ -109,6 +109,7 @@ export function ReportRenderer({
 
   return (
     <Paper
+      data-report-accent-color={accentColor}
       elevation={0}
       sx={{
         border: '1px solid',

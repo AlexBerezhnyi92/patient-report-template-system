@@ -176,6 +176,19 @@ beforeEach(() => {
 });
 
 describe('TemplatesPage', () => {
+  it('navigates from a template card to its clinic-scoped editor', async () => {
+    const { router } = renderTemplatesPage();
+
+    await screen.findByRole('heading', { name: 'Comprehensive Health Report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        `/clinics/${clinicA.id}/templates/30000000-0000-4000-8000-000000000001/edit`,
+      ),
+    );
+  });
+
   it('creates from Base with the canonical payload and refreshes the list', async () => {
     renderTemplatesPage();
     const dialog = await openCreationDialog('  Base Creation Test  ');

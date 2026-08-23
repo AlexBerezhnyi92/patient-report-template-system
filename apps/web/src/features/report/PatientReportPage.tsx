@@ -9,8 +9,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router-dom';
 
-import { getPatient } from '../../api/patients';
-import { getTemplate } from '../../api/templates';
+import { getPatient, patientQueryKeys } from '../../api/patients';
+import { getTemplate, templateQueryKeys } from '../../api/templates';
 import { ReportRenderer } from './ReportRenderer';
 
 function PageMessage({ title, message }: { title: string; message: string }) {
@@ -33,12 +33,12 @@ export function PatientReportPage() {
   const routeIsComplete = Boolean(clinicId && patientId && templateId);
 
   const patientQuery = useQuery({
-    queryKey: ['patient', clinicId, patientId],
+    queryKey: patientQueryKeys.detail(clinicId ?? '', patientId ?? ''),
     queryFn: () => getPatient(clinicId!, patientId!),
     enabled: routeIsComplete,
   });
   const templateQuery = useQuery({
-    queryKey: ['template', clinicId, templateId],
+    queryKey: templateQueryKeys.detail(clinicId ?? '', templateId ?? ''),
     queryFn: () => getTemplate(clinicId!, templateId!),
     enabled: routeIsComplete,
   });

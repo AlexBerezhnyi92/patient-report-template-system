@@ -59,6 +59,19 @@ http://localhost:5173/clinics/10000000-0000-4000-8000-000000000001/templates
 http://localhost:5173/clinics/10000000-0000-4000-8000-000000000002/templates
 ```
 
+Edit a clinic template at:
+
+```text
+http://localhost:5173/clinics/:clinicId/templates/:templateId/edit
+```
+
+The editor supports the internal template name, patient-facing report title,
+accent color, section titles, and section visibility. Its live preview uses the
+first available patient from the selected clinic and the same `ReportRenderer`
+as the patient report page; editing remains available with a clear unavailable
+state when the clinic has no patient data. Section ordering and section
+addition/removal are not part of this milestone.
+
 Template creation supports two starting points. **Base** includes the eight
 supported report sections in their recommended order; **Blank** has no
 configurable sections while retaining the system-controlled report header.
